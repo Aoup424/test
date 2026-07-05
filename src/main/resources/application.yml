@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: houduan
+  profiles:
+    active: dev
+
+  # Thymeleaf
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+
+  # PageHelper (under spring for Spring Boot auto-config)
+  pagehelper:
+    helperDialect: mysql
+    reasonable: true
+    supportMethodsArguments: true
+
+  # Redis
+  redis:
+    host: localhost
+    port: 6379
+    timeout: 3000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+
+  # Cache - 由 CacheConfig 统一管理
+  cache:
+    type: none
+
+  # Jackson
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+  # File upload
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+# MyBatis
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+  type-aliases-package: com.xdy.houduan.model
+  mapper-locations: classpath:mapper/*.xml
+
+# File upload directory
+upload:
+  dir: uploads/products
+
+server:
+  port: 8080
+  servlet:
+    session:
+      cookie:
+        name: JSESSIONID
+        path: /
+        http-only: true
+        same-site: lax

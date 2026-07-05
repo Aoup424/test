@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}">
+    <title>我的订单</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f7f5f2;
+            --surface: #ffffff;
+            --accent: #c47050;
+            --accent-hover: #a85a3a;
+            --accent-glow: rgba(196,112,80,0.06);
+            --ink: #2c2520;
+            --ink-light: #5a524b;
+            --ink-muted: #9a9088;
+            --border: rgba(44,37,32,0.08);
+            --border-strong: rgba(44,37,32,0.15);
+            --danger: #e25c5c;
+            --success: #3a9a5c;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 1px 4px rgba(0,0,0,0.03);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+            --transition: 0.2s ease;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--ink);
+            background: var(--bg);
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+        }
+
+        a { text-decoration: none; color: inherit; }
+        button { font-family: inherit; cursor: pointer; border: none; background: none; }
+
+        /* ===== Page Layout ===== */
+        .page {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 28px 24px 60px;
+            animation: fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .page-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .page-title .count {
+            font-weight: 400;
+            color: var(--ink-muted);
+            font-size: 14px;
+            margin-left: 8px;
+        }
+
+        /* ===== Status Tabs ===== */
+        .status-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 4px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
+            overflow-x: auto;
+        }
+
+        .status-tab {
+            padding: 8px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink-muted);
+            transition: all var(--transition);
+            white-space: nowrap;
+            cursor: pointer;
+            border: none;
+            background: none;
+        }
+
+        .status-tab:hover {
+            color: var(--ink-light);
+            background: var(--accent-glow);
+        }
+
+        .status-tab.active {
+            color: var(--accent);
+            background: var(--accent-glow);
+            font-weight: 600;
+        }
+
+        /* ===== Order Card ===== */
+        .order-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 16px;
+            overflow: hidden;
+            transition: box-shadow var(--transition), border-color var(--transition);
+        }
+
+        .order-card:hover {
+            box-shadow: var(--shadow-md);
+            border-color: var(--border-strong);
+        }
+
+        .order-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background: #fafaf8;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .order-meta {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .order-no {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .order-no span {
+            color: var(--ink-muted);
+            font-weight: 400;
+        }
+
+        .order-time {
+            font-size: 12px;
+            color: var(--ink-muted);
+        }
+
+        /* ===== Status Badge ===== */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .status-badge .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .status-pending {
+            background: #fff4e6;
+            color: #d4770a;
+        }
+        .status-pending .dot { background: #d4770a; }
+
+        .status-paid {
+            background: #e8f5ee;
+            color: #1a7a3a;
+        }
+        .status-paid .dot { background: #1a7a3a; }
+
+        .status-cancelled {
+            background: #f0f0f0;
+            color: #888;
+        }
+        .status-cancelled .dot { background: #aaa; }
+
+        .status-completed {
+            background: #e8f0fa;
+            color: #3a6fb5;
+        }
+        .status-completed .dot { background: #3a6fb5; }
+
+        /* ===== Order Items ===== */
+        .order-items {
+            padding: 0;
+        }
+
+        .order-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            transition: background var(--transition);
+        }
+
+        .order-item:last-child {
+            border-bottom: none;
+        }
+
+        .order-item:hover {
+            background: #fdfcfa;
+        }
+
+        .item-thumb {
+            width: 60px;
+            height: 60px;
+            border-radius: var(--radius-sm);
+            background: var(--accent-glow);
+            overflow: hidden;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border);
+        }
+
+        .item-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .item-thumb .img-placeholder {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent);
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        .item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .item-name {
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+
+        .item-price-qty {
+            font-size: 12px;
+            color: var(--ink-muted);
+        }
+
+        .item-price-qty .price {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .item-subtotal {
+            text-align: right;
+            min-width: 80px;
+            flex-shrink: 0;
+        }
+
+        .item-subtotal .label {
+            font-size: 11px;
+            color: var(--ink-muted);
+            margin-bottom: 2px;
+        }
+
+        .item-subtotal .amount {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--ink);
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        /* ===== Order Card Footer ===== */
+        .order-card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            background: #fafaf8;
+            border-top: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .order-total {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .order-total .label {
+            font-size: 13px;
+            color: var(--ink-muted);
+        }
+
+        .order-total .amount {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent);
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        .order-total .amount .yen {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .order-info-extra {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .order-info-extra span {
+            font-size: 12px;
+            color: var(--ink-muted);
+        }
+
+        .order-info-extra .info-label {
+            color: var(--ink-light);
+            font-weight: 500;
+        }
+
+        .order-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        /* ===== Buttons ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+            white-space: nowrap;
+            cursor: pointer;
+            font-family: inherit;
+            border: none;
+        }
+
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(196,112,80,0.25);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 4px 16px rgba(196,112,80,0.35);
+        }
+
+        .btn-outline {
+            border: 1px solid var(--border-strong);
+            color: var(--ink-light);
+            background: var(--surface);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--ink-muted);
+            color: var(--ink);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-danger-outline {
+            border: 1px solid transparent;
+            color: var(--danger);
+            background: transparent;
+        }
+
+        .btn-danger-outline:hover {
+            background: rgba(226,92,92,0.06);
+            border-color: rgba(226,92,92,0.2);
+        }
+
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 12px;
+        }
+
+        /* ===== Empty State ===== */
+        .empty-state {
+            text-align: center;
+            padding: 80px 40px;
+        }
+
+        .empty-illustration {
+            width: 130px;
+            height: 130px;
+            margin: 0 auto 28px;
+            background: var(--accent-glow);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .empty-illustration::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px dashed var(--accent);
+            opacity: 0.2;
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-illustration .empty-icon {
+            font-size: 52px;
+            color: var(--accent);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .empty-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 8px;
+        }
+
+        .empty-desc {
+            font-size: 14px;
+            color: var(--ink-muted);
+            margin-bottom: 28px;
+        }
+
+        /* ===== Toast ===== */
+        .toast {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            padding: 12px 22px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            color: #fff;
+            background: var(--ink);
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 640px) {
+            .page { padding: 16px 12px 40px; }
+
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .order-card-header {
+                padding: 12px 14px;
+            }
+
+            .order-item {
+                padding: 12px 14px;
+                gap: 10px;
+            }
+
+            .item-thumb {
+                width: 48px;
+                height: 48px;
+            }
+
+            .order-card-footer {
+                padding: 12px 14px;
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .order-actions {
+                width: 100%;
+            }
+
+            .order-actions .btn {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Header -->
+        <div class="page-header">
+            <div class="page-title">我的订单 <span class="count" th:text="'共 ' + ${#lists.size(orders)} + ' 条'"></span></div>
+        </div>
+
+        <!-- Status Tabs (client-side filter) -->
+        <div class="status-tabs">
+            <button class="status-tab active" data-status="all" onclick="filterOrders('all', this)">全部</button>
+            <button class="status-tab" data-status="pending" onclick="filterOrders('pending', this)">待支付</button>
+            <button class="status-tab" data-status="paid" onclick="filterOrders('paid', this)">已支付</button>
+            <button class="status-tab" data-status="cancelled" onclick="filterOrders('cancelled', this)">已取消</button>
+            <button class="status-tab" data-status="completed" onclick="filterOrders('completed', this)">已完成</button>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="emptyState" th:unless="${!#lists.isEmpty(orders)}">
+            <div class="empty-illustration">
+                <span class="empty-icon">&#128230;</span>
+            </div>
+            <div class="empty-title">暂无订单</div>
+            <div class="empty-desc">快去挑选心仪的商品下单吧</div>
+            <a th:href="@{/product/list}" class="btn btn-primary">去逛逛</a>
+        </div>
+
+        <!-- Order List -->
+        <div id="orderList">
+            <th:block th:each="order : ${orders}">
+                <div class="order-card" th:attr="data-status=${order.status}" th:id="'order-' + ${order.id}">
+                    <!-- Card Header -->
+                    <div class="order-card-header">
+                        <div class="order-meta">
+                            <div class="order-no">
+                                <span>订单号 </span><span th:text="${order.orderNo}"></span>
+                            </div>
+                            <div class="order-time" th:text="${order.createdAt != null ? #dates.format(order.createdAt, 'yyyy-MM-dd HH:mm') : ''}"></div>
+                        </div>
+                        <div class="status-badge"
+                             th:classappend="${order.status == 'pending' ? 'status-pending' : ''}${order.status == 'paid' ? 'status-paid' : ''}${order.status == 'cancelled' ? 'status-cancelled' : ''}${order.status == 'completed' ? 'status-completed' : ''}">
+                            <span class="dot"></span>
+                            <span th:text="${order.status == 'pending' ? '待支付' : ''}${order.status == 'paid' ? '已支付' : ''}${order.status == 'cancelled' ? '已取消' : ''}${order.status == 'completed' ? '已完成' : ''}"></span>
+                        </div>
+                    </div>
+
+                    <!-- Order Items -->
+                    <div class="order-items">
+                        <div class="order-item" th:each="item : ${order.items}">
+                            <div class="item-thumb">
+                                <img th:if="${item.productPhoto != null and item.productPhoto != ''}"
+                                     th:src="${item.productPhoto}" alt=""
+                                     onerror="this.onerror=null;var c=['#c47050','#3a9a5c','#6b8dd6','#d4a843','#8b6bb5'];var bg=c[Math.floor(Math.random()*c.length)];this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2760%27 height=%2760%27%3E%3Crect width=%2760%27 height=%2760%27 rx=%278%27 fill=%27'+encodeURIComponent(bg)+'%27/%3E%3Ctext x=%2730%27 y=%2738%27 text-anchor=%27middle%27 fill=%27white%27 font-size=%2722%27 font-family=%27sans-serif%27%3E%F0%9F%93%9E%3C/text%3E%3C/svg%3E';" />
+                                <span class="img-placeholder" th:unless="${item.productPhoto != null and item.productPhoto != ''}"
+                                      th:text="${item.productName != null ? item.productName.substring(0,1) : '?'}"></span>
+                            </div>
+                            <div class="item-info">
+                                <div class="item-name" th:text="${item.productName}"></div>
+                                <div class="item-price-qty">
+                                    <span class="price" th:text="'¥' + ${#numbers.formatDecimal(item.price, 1, 2)}"></span>
+                                    <span> &times; </span>
+                                    <span th:text="${item.quantity}"></span>
+                                </div>
+                            </div>
+                            <div class="item-subtotal">
+                                <div class="label">小计</div>
+                                <div class="amount" th:text="'¥' + ${#numbers.formatDecimal(item.price * item.quantity, 1, 2)}"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Footer -->
+                    <div class="order-card-footer">
+                        <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+                            <div class="order-total">
+                                <span class="label">合计：</span>
+                                <span class="amount"><span class="yen">¥</span><span th:text="${#numbers.formatDecimal(order.totalAmount, 1, 2)}"></span></span>
+                            </div>
+                            <div class="order-info-extra">
+                                <span th:if="${order.receiverName != null}">
+                                    <span class="info-label">收货人：</span><span th:text="${order.receiverName}"></span>
+                                </span>
+                                <span th:if="${order.payMethod != null and order.payMethod != ''}">
+                                    <span class="info-label">支付方式：</span><span th:text="${order.payMethod}"></span>
+                                </span>
+                                <span th:if="${order.paidAt != null}">
+                                    <span class="info-label">支付时间：</span><span th:text="${#dates.format(order.paidAt, 'yyyy-MM-dd HH:mm')}"></span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="order-actions">
+                            <th:block th:if="${order.status == 'pending'}">
+                                <a th:href="@{/order/pay/{id}(id=${order.id})}" class="btn btn-primary btn-sm">去支付</a>
+                                <button class="btn btn-danger-outline btn-sm" onclick="cancelOrder(this)" th:attr="data-id=${order.id}">取消订单</button>
+                            </th:block>
+                            <th:block th:if="${order.status == 'paid'}">
+                                <a th:href="@{/order/detail/{id}(id=${order.id})}" class="btn btn-outline btn-sm">查看详情</a>
+                            </th:block>
+                            <th:block th:if="${order.status == 'cancelled'}">
+                                <button class="btn btn-danger-outline btn-sm" onclick="deleteOrder(this)" th:attr="data-id=${order.id}">删除订单</button>
+                                <a th:href="@{/product/list}" class="btn btn-outline btn-sm">再次购买</a>
+                            </th:block>
+                            <th:block th:if="${order.status == 'completed'}">
+                                <a th:href="@{/order/detail/{id}(id=${order.id})}" class="btn btn-outline btn-sm">查看详情</a>
+                                <a th:href="@{/product/list}" class="btn btn-outline btn-sm">再次购买</a>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+            </th:block>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        /* ===== Parent breadcrumb ===== */
+        if (window.parent && window.parent !== window) {
+            try { window.parent.setBreadcrumb('我的订单'); } catch(e) {}
+        }
+
+        /* ===== CSRF helper ===== */
+        function getCsrfHeaders() {
+            var meta = document.querySelector('meta[name="_csrf"]');
+            var header = document.querySelector('meta[name="_csrf_header"]');
+            var headers = {};
+            if (meta && meta.content && header && header.content) {
+                headers[header.content] = meta.content;
+            }
+            return headers;
+        }
+
+        /* ===== Toast ===== */
+        var toastTimer = null;
+        function showToast(msg, type) {
+            var t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast ' + (type || '') + ' show';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() {
+                t.className = 'toast';
+            }, 2800);
+        }
+
+        /* ===== Status filtering ===== */
+        function filterOrders(status, btn) {
+            // Update active tab
+            document.querySelectorAll('.status-tab').forEach(function(tab) {
+                tab.classList.remove('active');
+            });
+            btn.classList.add('active');
+
+            // Filter cards
+            var cards = document.querySelectorAll('.order-card');
+            var visibleCount = 0;
+            cards.forEach(function(card) {
+                var cardStatus = card.getAttribute('data-status');
+                if (status === 'all' || cardStatus === status) {
+                    card.style.display = '';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            // Show/hide empty state for filtered results
+            var emptyState = document.getElementById('emptyState');
+            var orderList = document.getElementById('orderList');
+            if (visibleCount === 0 && cards.length > 0) {
+                // All orders exist but none match the filter
+                if (!document.getElementById('filteredEmpty')) {
+                    var div = document.createElement('div');
+                    div.id = 'filteredEmpty';
+                    div.className = 'empty-state';
+                    div.innerHTML = '<div class="empty-title">没有该状态的订单</div>' +
+                                    '<div class="empty-desc">换个分类看看吧</div>';
+                    orderList.parentNode.insertBefore(div, orderList.nextSibling);
+                }
+                document.getElementById('filteredEmpty').style.display = '';
+            } else {
+                var fe = document.getElementById('filteredEmpty');
+                if (fe) fe.style.display = 'none';
+            }
+
+            // Update count
+            var countEl = document.querySelector('.page-title .count');
+            if (countEl) {
+                countEl.textContent = '共 ' + visibleCount + ' 条';
+            }
+        }
+
+        /* ===== Cancel order ===== */
+        function cancelOrder(btn) {
+            var id = btn.getAttribute('data-id');
+            if (!confirm('确定要取消该订单吗？')) return;
+
+            btn.disabled = true;
+            btn.textContent = '取消中...';
+
+            fetch('/order/cancel/' + id, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: getCsrfHeaders()
+            })
+            .then(function(res) {
+                if (res.redirected && res.url.indexOf('/login') !== -1) {
+                    showToast('未登录或会话已过期', 'error');
+                    btn.disabled = false;
+                    btn.textContent = '取消订单';
+                    return null;
+                }
+                return res.json();
+            })
+            .then(function(result) {
+                if (result === null) return;
+                if (result.code === 200 || result.success) {
+                    showToast('订单已取消', 'success');
+                    setTimeout(function() { window.location.reload(); }, 800);
+                } else {
+                    showToast(result.message || '操作失败', 'error');
+                    btn.disabled = false;
+                    btn.textContent = '取消订单';
+                }
+            })
+            .catch(function() {
+                showToast('网络错误，请稍后重试', 'error');
+                btn.disabled = false;
+                btn.textContent = '取消订单';
+            });
+        }
+
+        /* ===== Delete order ===== */
+        function deleteOrder(btn) {
+            var id = btn.getAttribute('data-id');
+            if (!confirm('确定要删除该订单吗？此操作不可撤销。')) return;
+
+            btn.disabled = true;
+            btn.textContent = '删除中...';
+
+            fetch('/order/delete/' + id, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: getCsrfHeaders()
+            })
+            .then(function(res) {
+                if (res.redirected && res.url.indexOf('/login') !== -1) {
+                    showToast('未登录或会话已过期', 'error');
+                    btn.disabled = false;
+                    btn.textContent = '删除订单';
+                    return null;
+                }
+                return res.json();
+            })
+            .then(function(result) {
+                if (result === null) return;
+                if (result.code === 200 || result.success) {
+                    showToast('订单已删除', 'success');
+                    var card = btn.closest('.order-card');
+                    if (card) {
+                        card.style.transition = 'all 0.3s ease';
+                        card.style.opacity = '0';
+                        card.style.transform = 'translateY(-10px)';
+                        setTimeout(function() { card.remove(); }, 300);
+                    }
+                } else {
+                    showToast(result.message || '删除失败', 'error');
+                    btn.disabled = false;
+                    btn.textContent = '删除订单';
+                }
+            })
+            .catch(function() {
+                showToast('网络错误，请稍后重试', 'error');
+                btn.disabled = false;
+                btn.textContent = '删除订单';
+            });
+        }
+
+        /* ===== Pay order ===== */
+        function payOrder(id) {
+            window.location.href = '/order/pay/' + id;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的购物车</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #c47050;
+            --primary-dark: #a85a3c;
+            --primary-light: #f5e6df;
+            --primary-glow: rgba(196,112,80,0.15);
+            --ink: #1a1a1a;
+            --ink-2: #4a4a4a;
+            --ink-3: #8a8a8a;
+            --ink-4: #b5b5b5;
+            --bg: #f0f0f0;
+            --surface: #ffffff;
+            --border: #e8e8e8;
+            --border-light: #f2f2f2;
+            --green: #2d8f5e;
+            --green-bg: #e8f5ee;
+            --red: #d94444;
+            --red-bg: #fdf0f0;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 6px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
+            --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+            --transition: 0.2s ease;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { font-size: 14px; }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+        }
+
+        a { text-decoration: none; color: inherit; }
+        button { font-family: inherit; cursor: pointer; }
+        input { font-family: inherit; }
+
+        /* ===== Page Layout ===== */
+        .page {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .page-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .page-title span {
+            font-weight: 400;
+            color: var(--ink-3);
+            font-size: 14px;
+            margin-left: 8px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 24px;
+            align-items: start;
+        }
+
+        /* ===== Buttons ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+            white-space: nowrap;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: #fff;
+            box-shadow: 0 2px 8px var(--primary-glow);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(196,112,80,0.3);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--ink-3);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover:not(:disabled) {
+            background: var(--surface);
+            border-color: var(--ink-4);
+            color: var(--ink-2);
+        }
+
+        .btn-danger-ghost {
+            background: transparent;
+            color: var(--red);
+            border: 1px solid transparent;
+        }
+
+        .btn-danger-ghost:hover:not(:disabled) {
+            background: var(--red-bg);
+        }
+
+        .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: var(--radius-xs); }
+
+        /* ===== Cart Items Panel ===== */
+        .cart-panel {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .panel-toolbar {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fafafa;
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .checkbox-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--ink-3);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-wrap input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ===== Loading Skeleton ===== */
+        .skeleton-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 24px 20px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, #f5f5f5 25%, #ececec 50%, #f5f5f5 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 8px;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .sk-thumb { width: 80px; height: 80px; border-radius: 12px; flex-shrink: 0; }
+        .sk-lines { flex: 1; }
+        .sk-line { height: 12px; margin-bottom: 10px; border-radius: 4px; }
+        .sk-line.w50 { width: 50%; }
+        .sk-line.w30 { width: 30%; }
+        .sk-line.w70 { width: 70%; }
+        .sk-ctrl { width: 120px; height: 36px; border-radius: 8px; }
+        .sk-price { width: 70px; height: 18px; border-radius: 4px; }
+
+        /* ===== Cart Item Card ===== */
+        .cart-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            border-bottom: 1px solid var(--border-light);
+            transition: background var(--transition), opacity 0.3s, transform 0.3s, max-height 0.3s, padding 0.3s;
+            max-height: 160px;
+            overflow: hidden;
+            position: relative;
+            will-change: transform, opacity, max-height;
+        }
+
+        .cart-item:last-child { border-bottom: none; }
+        .cart-item:hover { background: #fafafa; }
+        .cart-item.checked { background: rgba(196,112,80,0.03); }
+
+        .cart-item.removing {
+            opacity: 0;
+            transform: translateX(60px);
+            max-height: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+            border-bottom-color: transparent;
+        }
+
+        .item-check {
+            flex-shrink: 0;
+        }
+
+        .item-check input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .item-image {
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
+            background: var(--primary-light);
+            overflow: hidden;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform var(--transition);
+        }
+
+        .cart-item:hover .item-image { transform: scale(1.04); }
+
+        .item-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .item-image .img-placeholder {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .item-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .item-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            transition: color var(--transition);
+        }
+
+        .item-name:hover { color: var(--primary); }
+
+        .item-tags {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+            flex-wrap: wrap;
+        }
+
+        .item-tag {
+            display: inline-block;
+            padding: 1px 8px;
+            font-size: 11px;
+            font-weight: 500;
+            border-radius: 4px;
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            line-height: 1.6;
+        }
+
+        .item-descp {
+            font-size: 12px;
+            color: var(--ink-3);
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin-bottom: 2px;
+        }
+
+        .item-meta {
+            font-size: 12px;
+            color: var(--ink-4);
+        }
+
+        .item-unit-price {
+            font-size: 13px;
+            color: var(--primary);
+            font-weight: 500;
+            margin-top: 4px;
+        }
+
+        .item-qty {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .qty-btn {
+            width: 34px;
+            height: 34px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: var(--ink-3);
+            transition: all var(--transition);
+        }
+
+        .qty-btn:first-child { border-radius: 8px 0 0 8px; }
+        .qty-btn:last-child { border-radius: 0 8px 8px 0; }
+
+        .qty-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .qty-btn:active:not(:disabled) { transform: scale(0.95); }
+        .qty-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .qty-input {
+            width: 48px;
+            height: 34px;
+            border: 1px solid var(--border);
+            border-left: none;
+            border-right: none;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--ink);
+            background: var(--surface);
+        }
+
+        .qty-input:focus { outline: none; }
+
+        .item-subtotal {
+            text-align: right;
+            min-width: 90px;
+            flex-shrink: 0;
+        }
+
+        .item-subtotal .subtotal-price {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .item-subtotal .subtotal-price.flash {
+            animation: pricePop 0.35s ease;
+        }
+
+        @keyframes pricePop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); color: var(--primary); }
+            100% { transform: scale(1); }
+        }
+
+        .item-subtotal .subtotal-label {
+            font-size: 11px;
+            color: var(--ink-4);
+            margin-bottom: 2px;
+        }
+
+        .item-remove {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            color: var(--ink-4);
+            font-size: 14px;
+            transition: all var(--transition);
+            opacity: 0;
+        }
+
+        .cart-item:hover .item-remove { opacity: 1; }
+
+        .item-remove:hover {
+            background: var(--red-bg);
+            color: var(--red);
+            transform: rotate(90deg);
+        }
+
+        /* ===== Order Summary Panel ===== */
+        .summary-panel {
+            position: sticky;
+            top: 24px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .summary-header {
+            padding: 20px 24px 16px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .summary-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .summary-body {
+            padding: 20px 24px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .summary-row:last-child { margin-bottom: 0; }
+
+        .summary-label {
+            font-size: 13px;
+            color: var(--ink-3);
+        }
+
+        .summary-value {
+            font-size: 13px;
+            color: var(--ink);
+            font-weight: 500;
+        }
+
+        .summary-value.green { color: var(--green); }
+
+        .summary-divider {
+            height: 1px;
+            background: var(--border-light);
+            margin: 16px 0;
+        }
+
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .summary-total .label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .summary-total .price {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .summary-total .price .yen {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .summary-footer {
+            padding: 0 24px 24px;
+        }
+
+        .checkout-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: var(--radius-sm);
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .continue-link {
+            display: block;
+            text-align: center;
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--ink-3);
+            transition: color var(--transition);
+        }
+
+        .continue-link:hover { color: var(--primary); }
+
+        .summary-promo {
+            margin-top: 16px;
+            padding: 12px 14px;
+            background: var(--primary-light);
+            border-radius: var(--radius-xs);
+            font-size: 12px;
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .summary-promo .promo-icon {
+            font-size: 16px;
+        }
+
+        /* ===== Empty State ===== */
+        .empty-state {
+            text-align: center;
+            padding: 80px 40px;
+        }
+
+        .empty-illustration {
+            width: 140px;
+            height: 140px;
+            margin: 0 auto 28px;
+            background: var(--primary-light);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .empty-illustration::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px dashed var(--primary);
+            opacity: 0.2;
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-illustration .cart-icon {
+            font-size: 56px;
+            color: var(--primary);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .empty-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 8px;
+        }
+
+        .empty-desc {
+            font-size: 14px;
+            color: var(--ink-3);
+            margin-bottom: 32px;
+        }
+
+        .empty-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        /* ===== Toast ===== */
+        .toast {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #fff;
+            background: var(--ink);
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        .toast.success { background: var(--green); }
+        .toast.error { background: var(--red); }
+        .toast.info { background: #3a7bd5; }
+
+        .toast-undo {
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 4px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background var(--transition);
+        }
+
+        .toast-undo:hover { background: rgba(255,255,255,0.35); }
+
+        .toast-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 0 0 10px 10px;
+            transition: width linear;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-panel {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                border-radius: var(--radius) var(--radius) 0 0;
+                box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+                z-index: 100;
+            }
+
+            .summary-panel .summary-body { padding: 16px 20px; }
+            .summary-panel .summary-footer { padding: 0 20px 20px; }
+            .summary-panel .summary-header { padding: 16px 20px 12px; }
+
+            .summary-promo { display: none; }
+
+            .page { padding: 16px; padding-bottom: 200px; }
+
+            .cart-item { gap: 14px; padding: 16px; }
+            .item-image { width: 64px; height: 64px; }
+            .item-subtotal { min-width: 70px; }
+            .item-subtotal .subtotal-price { font-size: 14px; }
+        }
+
+        @media (max-width: 480px) {
+            .page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .header-actions { width: 100%; }
+            .header-actions .btn { flex: 1; }
+            .item-unit-price { display: none; }
+            .item-meta { display: none; }
+            .item-descp { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="page-header">
+            <div class="page-title">我的购物车 <span id="pageSubtitle">加载中...</span></div>
+            <div class="header-actions" id="headerActions" style="display:none;">
+                <button class="btn btn-danger-ghost btn-sm" id="batchDeleteBtn" onclick="batchRemoveSelected()">删除选中</button>
+                <button class="btn btn-danger-ghost btn-sm" id="clearBtn" onclick="clearCart()">清空购物车</button>
+            </div>
+        </div>
+
+        <div class="layout">
+            <!-- Left: Cart Items -->
+            <div class="cart-panel" id="cartPanel">
+                <div class="panel-toolbar" id="toolbar" style="display:none;">
+                    <div class="toolbar-left">
+                        <label class="checkbox-wrap">
+                            <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                            <span>全选</span>
+                        </label>
+                        <span id="toolbarInfo" style="font-size:13px; color:var(--ink-4);"></span>
+                    </div>
+                    <div class="toolbar-right">
+                        <span id="toolbarSelected" style="font-size:13px; color:var(--primary); font-weight:500; display:none;"></span>
+                    </div>
+                </div>
+
+                <div id="cartBody">
+                    <!-- Loading -->
+                    <div id="skeletonLoader">
+                        <div class="skeleton-item"><div class="skeleton sk-thumb"></div><div class="sk-lines" style="flex:1;"><div class="skeleton sk-line w70"></div><div class="skeleton sk-line w50"></div><div class="skeleton sk-line w30"></div></div><div class="skeleton sk-ctrl"></div><div class="skeleton sk-price"></div></div>
+                        <div class="skeleton-item"><div class="skeleton sk-thumb"></div><div class="sk-lines" style="flex:1;"><div class="skeleton sk-line w50"></div><div class="skeleton sk-line w70"></div><div class="skeleton sk-line w30"></div></div><div class="skeleton sk-ctrl"></div><div class="skeleton sk-price"></div></div>
+                        <div class="skeleton-item"><div class="skeleton sk-thumb"></div><div class="sk-lines" style="flex:1;"><div class="skeleton sk-line w70"></div><div class="skeleton sk-line w50"></div><div class="skeleton sk-line w30"></div></div><div class="skeleton sk-ctrl"></div><div class="skeleton sk-price"></div></div>
+                    </div>
+
+                    <!-- Empty -->
+                    <div class="empty-state" id="emptyState" style="display:none;">
+                        <div class="empty-illustration">
+                            <span class="cart-icon">&#128722;</span>
+                        </div>
+                        <div class="empty-title">购物车空空如也</div>
+                        <div class="empty-desc">去发现心仪的商品，加入购物车吧</div>
+                        <div class="empty-actions">
+                            <a th:href="@{/product/list}" class="btn btn-primary">去逛逛</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Order Summary -->
+            <div class="summary-panel" id="summaryPanel" style="display:none;">
+                <div class="summary-header">
+                    <div class="summary-title">订单摘要</div>
+                </div>
+                <div class="summary-body">
+                    <div class="summary-row">
+                        <span class="summary-label">商品合计</span>
+                        <span class="summary-value" id="sumItemsPrice">¥0.00</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">运费</span>
+                        <span class="summary-value green">免运费</span>
+                    </div>
+                    <div class="summary-row" id="discountRow" style="display:none;">
+                        <span class="summary-label">已选优惠</span>
+                        <span class="summary-value green" id="sumDiscount">-¥0.00</span>
+                    </div>
+                    <div class="summary-divider"></div>
+                    <div class="summary-total">
+                        <span class="label">应付总额</span>
+                        <span class="price" id="totalPrice"><span class="yen">¥</span>0.00</span>
+                    </div>
+                </div>
+                <div class="summary-footer">
+                    <button class="btn btn-primary checkout-btn" id="checkoutBtn" onclick="handleCheckout()">
+                        去结算
+                    </button>
+                    <a th:href="@{/product/list}" class="continue-link">继续购物</a>
+                </div>
+                <div class="summary-promo">
+                    <span class="promo-icon">&#127873;</span>
+                    <span>全场满299元立减30元，快凑单吧！</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast" style="position:relative;">
+        <span class="toast-msg" id="toastMsg"></span>
+        <button class="toast-undo" id="toastUndo" style="display:none;" onclick="undoDelete()">撤销</button>
+        <div class="toast-progress" id="toastProgress"></div>
+    </div>
+
+    <script>
+        if (window.parent && window.parent !== window) {
+            try { window.parent.setBreadcrumb('购物车'); } catch(e) {}
+        }
+
+        var cartData = [];
+        var selectedIds = {};
+        var pendingQtyTimers = {};
+
+        function authFetch(url, opts) {
+            opts = opts || {};
+            opts.credentials = 'same-origin';
+            return fetch(url, opts).then(function(res) {
+                if (res.redirected && res.url.indexOf('/login') !== -1) {
+                    showToast('未登录或会话已过期', 'error');
+                    throw new Error('not logged in');
+                }
+                return res;
+            });
+        }
+
+        function showToast(msg, type, undoCallback, duration) {
+            var t = document.getElementById('toast');
+            var msgEl = document.getElementById('toastMsg');
+            var undoBtn = document.getElementById('toastUndo');
+            var progress = document.getElementById('toastProgress');
+            msgEl.textContent = msg;
+            t.className = 'toast ' + (type || '') + ' show';
+
+            if (undoCallback) {
+                undoBtn.style.display = 'inline-block';
+                undoBtn._cb = undoCallback;
+                // 倒计时进度条
+                var dur = duration || 8000;
+                progress.style.transition = 'none';
+                progress.style.width = '100%';
+                void progress.offsetWidth; // force reflow
+                progress.style.transition = 'width ' + dur + 'ms linear';
+                progress.style.width = '0%';
+            } else {
+                undoBtn.style.display = 'none';
+                undoBtn._cb = null;
+                progress.style.width = '0%';
+            }
+
+            clearTimeout(t._timer);
+            t._timer = setTimeout(function() {
+                t.className = 'toast';
+                undoBtn.style.display = 'none';
+            }, undoCallback ? (duration || 8000) : 2500);
+        }
+
+        function undoDelete() {
+            var t = document.getElementById('toast');
+            var undoBtn = document.getElementById('toastUndo');
+            clearTimeout(t._timer);
+            t.className = 'toast';
+            document.getElementById('toastProgress').style.width = '0%';
+            if (undoBtn._cb) { undoBtn._cb(); undoBtn._cb = null; }
+            undoBtn.style.display = 'none';
+        }
+
+        function formatPrice(n) {
+            return n.toFixed(2);
+        }
+
+        /* ===== Remove (with undo) ===== */
+        var undoStack = [];
+        var UNDO_WINDOW = 8000;
+        var MERGE_GAP = 3000;
+        var removingIds = {};
+
+        function removeItem(id, btn) {
+            if (removingIds[id]) return;
+            var item = cartData.find(function(i) { return i.id === id; });
+            if (!item) return;
+
+            removingIds[id] = true;
+            var el = btn ? btn.closest('.cart-item') : document.querySelector('[data-id="'+id+'"]');
+            var snapshot = cartData.concat(); // 删除前快照
+
+            function onAnimEnd() {
+                if (el) el.removeEventListener('transitionend', onAnimEnd);
+                cartData = cartData.filter(function(i) { return i.id !== id; });
+                delete selectedIds[id];
+                delete removingIds[id];
+                scheduleRender();
+            }
+
+            if (el) {
+                el.addEventListener('transitionend', onAnimEnd, {once: true});
+                el.classList.add('removing');
+                setTimeout(function() { if (removingIds[id]) onAnimEnd(); }, 350);
+            } else {
+                onAnimEnd();
+            }
+
+            pushUndoEntry([id], snapshot);
+        }
+
+        function batchRemoveSelected() {
+            var ids = Object.keys(selectedIds).map(Number);
+            if (ids.length === 0) { showToast('请先选择商品', 'error'); return; }
+            var snapshot = cartData.concat();
+            cartData = cartData.filter(function(i) { return ids.indexOf(i.id) === -1; });
+            selectedIds = {};
+            render();
+            pushUndoEntry(ids, snapshot);
+        }
+
+        function clearCart() {
+            if (cartData.length === 0) return;
+            var snapshot = cartData.concat();
+            var ids = cartData.map(function(i) { return i.id; });
+            cartData = [];
+            selectedIds = {};
+            render();
+            pushUndoEntry(ids, snapshot);
+        }
+
+        function pushUndoEntry(ids, snapshot) {
+            var now = Date.now();
+            var lastEntry = undoStack.length > 0 ? undoStack[undoStack.length - 1] : null;
+
+            if (lastEntry && (now - lastEntry.createdAt) < MERGE_GAP) {
+                // 合并：把新删除的ID加入已有entry，快照用更早的那个
+                clearTimeout(lastEntry.timer);
+                lastEntry.ids = lastEntry.ids.concat(ids);
+                lastEntry.timer = setTimeout(function() { executeBatchDelete(lastEntry); }, UNDO_WINDOW);
+                lastEntry.createdAt = now;
+                showToast('已从购物车移除 ' + lastEntry.ids.length + ' 件商品', 'info', function() {
+                    undoDelete(lastEntry);
+                }, UNDO_WINDOW);
+            } else {
+                var entry = {
+                    ids: ids,
+                    snapshot: snapshot,
+                    timer: null,
+                    createdAt: now
+                };
+                entry.timer = setTimeout(function() { executeBatchDelete(entry); }, UNDO_WINDOW);
+                undoStack.push(entry);
+                showToast(ids.length > 1 ? '已移除 ' + ids.length + ' 件商品' : '已从购物车移除', 'info', function() {
+                    undoDelete(entry);
+                }, UNDO_WINDOW);
+            }
+        }
+
+        function undoDelete(entry) {
+            clearTimeout(entry.timer);
+            var idx = undoStack.indexOf(entry);
+            if (idx !== -1) undoStack.splice(idx, 1);
+
+            // 直接还原完整快照
+            cartData = entry.snapshot;
+            selectedIds = {};
+            render();
+            showToast('已恢复 ' + entry.ids.length + ' 件商品', 'success');
+        }
+
+        function executeBatchDelete(entry) {
+            var idx = undoStack.indexOf(entry);
+            if (idx !== -1) undoStack.splice(idx, 1);
+
+            authFetch('/api/cart/batch-delete', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({cartIds: entry.ids})
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.code !== 200) refreshCart();
+            })
+            .catch(function() { refreshCart(); });
+        }
+
+        function refreshCart() {
+            authFetch('/api/cart/list')
+            .then(function(r) { return r.json(); })
+            .then(function(result) {
+                if (result.code === 200) { cartData = result.data || []; selectedIds = {}; render(); }
+            })
+            .catch(function() {});
+        }
+
+        function cancelAllPendingDeletes() {
+            undoStack.forEach(function(entry) { clearTimeout(entry.timer); });
+            undoStack = [];
+        }
+
+        // 页面卸载前，立即执行所有待确认的删除
+        window.addEventListener('beforeunload', function() {
+            if (undoStack.length === 0) return;
+            var allIds = [];
+            undoStack.forEach(function(entry) { allIds = allIds.concat(entry.ids); });
+            undoStack = [];
+            if (allIds.length > 0 && navigator.sendBeacon) {
+                var blob = new Blob([JSON.stringify({cartIds: allIds})], {type: 'application/json'});
+                navigator.sendBeacon('/api/cart/batch-delete', blob);
+            }
+        });
+
+        function loadCart() {
+            document.getElementById('skeletonLoader').style.display = 'block';
+            document.getElementById('emptyState').style.display = 'none';
+
+            authFetch('/api/cart/list')
+            .then(function(r) { return r.json(); })
+            .then(function(result) {
+                document.getElementById('skeletonLoader').style.display = 'none';
+                if (result.code === 200) {
+                    cartData = result.data || [];
+                    selectedIds = {};
+                    render();
+                } else {
+                    showToast(result.message || '加载失败', 'error');
+                }
+            })
+            .catch(function() {
+                document.getElementById('skeletonLoader').style.display = 'none';
+                showToast('网络错误，请刷新重试', 'error');
+            });
+        }
+
+        var _renderPending = false;
+        function scheduleRender() {
+            if (!_renderPending) {
+                _renderPending = true;
+                requestAnimationFrame(function() {
+                    _renderPending = false;
+                    _doRender();
+                });
+            }
+        }
+
+        function render() {
+            _doRender();
+        }
+
+        function _doRender() {
+            var body = document.getElementById('cartBody');
+            var empty = document.getElementById('emptyState');
+            var toolbar = document.getElementById('toolbar');
+            var summary = document.getElementById('summaryPanel');
+            var headerActions = document.getElementById('headerActions');
+            var subtitle = document.getElementById('pageSubtitle');
+            var skeleton = document.getElementById('skeletonLoader');
+
+            // Remove old items
+            body.querySelectorAll('.cart-item').forEach(function(el) { el.remove(); });
+
+            if (cartData.length === 0) {
+                empty.style.display = 'block';
+                toolbar.style.display = 'none';
+                summary.style.display = 'none';
+                headerActions.style.display = 'none';
+                skeleton.style.display = 'none';
+                subtitle.textContent = '';
+                updateParentBadge(0);
+                return;
+            }
+
+            empty.style.display = 'none';
+            toolbar.style.display = 'flex';
+            summary.style.display = 'block';
+            headerActions.style.display = 'flex';
+            skeleton.style.display = 'none';
+
+            var totalQty = 0;
+            var totalPrice = 0;
+            var colors = ['#c47050','#2d8f5e','#4a7fd4','#d4a843','#8b5cc5'];
+
+            cartData.forEach(function(item) {
+                var sub = item.productPrice * item.quantity;
+                totalQty += item.quantity;
+                totalPrice += sub;
+
+                var ch = item.productName ? item.productName.charAt(0) : '?';
+                var bg = colors[(item.productId || 0) % colors.length];
+                var fallbackSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' rx='12' fill='" + encodeURIComponent(bg) + "'/%3E%3Ctext x='40' y='50' text-anchor='middle' fill='white' font-size='28' font-family='sans-serif'%3E" + encodeURIComponent(ch) + "%3C/text%3E%3C/svg%3E";
+                var img = item.productPhotoUrl
+                    ? '<img src="' + esc(item.productPhotoUrl) + '" onerror="this.onerror=null;this.src=\'' + fallbackSvg + '\'">'
+                    : '<span class="img-placeholder">' + esc(ch) + '</span>';
+
+                var checked = selectedIds[item.id] ? 'checked' : '';
+                var cls = selectedIds[item.id] ? ' checked' : '';
+
+                var div = document.createElement('div');
+                div.className = 'cart-item' + cls;
+                div.setAttribute('data-id', item.id);
+                div.innerHTML =
+                    '<label class="item-check"><input type="checkbox" ' + checked + ' onchange="toggleSelect(' + item.id + ',this.checked)"></label>' +
+                    '<div class="item-image">' + img + '</div>' +
+                    '<div class="item-details">' +
+                        '<div class="item-name" onclick="viewProduct(' + item.productId + ')">' + esc(item.productName) + '</div>' +
+                        '<div class="item-tags">' +
+                            (item.productCategoryName ? '<span class="item-tag">' + esc(item.productCategoryName) + '</span>' : '') +
+                        '</div>' +
+                        (item.productDescp ? '<div class="item-descp">' + esc(item.productDescp) + '</div>' : '') +
+                        '<div class="item-unit-price">¥' + formatPrice(item.productPrice) + ' / 件</div>' +
+                        '<div class="item-meta">添加于 ' + fmtTime(item.createdAt) + '</div>' +
+                    '</div>' +
+                    '<div class="item-qty">' +
+                        '<button class="qty-btn" onclick="changeQty(' + item.id + ',-1)"' + (item.quantity<=1?' disabled':'') + '>&minus;</button>' +
+                        '<input class="qty-input" type="text" value="' + item.quantity + '" readonly>' +
+                        '<button class="qty-btn" onclick="changeQty(' + item.id + ',1)">+</button>' +
+                    '</div>' +
+                    '<div class="item-subtotal">' +
+                        '<div class="subtotal-label">小计</div>' +
+                        '<div class="subtotal-price" id="sub-' + item.id + '">¥' + formatPrice(sub) + '</div>' +
+                    '</div>' +
+                    '<button class="item-remove" onclick="removeItem(' + item.id + ',this)" title="移除">&times;</button>';
+
+                body.insertBefore(div, document.getElementById('emptyState'));
+            });
+
+            subtitle.textContent = '共 ' + cartData.length + ' 种商品，' + totalQty + ' 件';
+            document.getElementById('toolbarInfo').textContent = cartData.length + ' 种商品';
+            document.getElementById('sumItemsPrice').textContent = '¥' + formatPrice(totalPrice);
+            document.getElementById('totalPrice').innerHTML = '<span class="yen">¥</span>' + formatPrice(totalPrice);
+
+            document.getElementById('selectAll').checked = cartData.length > 0 && cartData.every(function(i) { return selectedIds[i.id]; });
+
+            updateToolbar();
+            updateParentBadge(totalQty);
+        }
+
+        /* ===== Selection ===== */
+        function toggleSelect(id, checked) {
+            if (checked) selectedIds[id] = true; else delete selectedIds[id];
+            var el = document.querySelector('[data-id="'+id+'"]');
+            if (el) { if (checked) el.classList.add('checked'); else el.classList.remove('checked'); }
+            document.getElementById('selectAll').checked = cartData.length > 0 && cartData.every(function(i) { return selectedIds[i.id]; });
+            updateToolbar();
+        }
+
+        function toggleSelectAll() {
+            var c = document.getElementById('selectAll').checked;
+            cartData.forEach(function(i) { if (c) selectedIds[i.id]=true; else delete selectedIds[i.id]; });
+            document.querySelectorAll('.cart-item').forEach(function(el) {
+                var cb = el.querySelector('.item-check input');
+                if (cb) cb.checked = c;
+                if (c) el.classList.add('checked'); else el.classList.remove('checked');
+            });
+            updateToolbar();
+        }
+
+        function updateToolbar() {
+            var n = Object.keys(selectedIds).length;
+            var sel = document.getElementById('toolbarSelected');
+            if (n > 0) {
+                var sTotal = 0;
+                cartData.forEach(function(i) { if (selectedIds[i.id]) sTotal += i.productPrice * i.quantity; });
+                sel.style.display = 'inline';
+                sel.textContent = '已选 ' + n + ' 件，合计 ¥' + formatPrice(sTotal);
+            } else {
+                sel.style.display = 'none';
+            }
+        }
+
+        /* ===== Quantity ===== */
+        var pendingDelta = {}; // 累计未发送的数量增量
+
+        function changeQty(id, delta) {
+            var item = cartData.find(function(i) { return i.id === id; });
+            if (!item) return;
+
+            // 累加增量
+            if (!pendingDelta[id]) pendingDelta[id] = 0;
+            pendingDelta[id] += delta;
+            var newQ = item.quantity + pendingDelta[id];
+
+            if (newQ < 1) {
+                // 数量归零，撤销所有待处理增量，触发删除
+                pendingDelta[id] = 0;
+                removeItem(id);
+                return;
+            }
+
+            // 更新显示（乐观UI）
+            var el = document.querySelector('[data-id="'+id+'"]');
+            if (el) {
+                var input = el.querySelector('.qty-input');
+                if (input) input.value = newQ;
+                el.querySelectorAll('.qty-btn').forEach(function(b) { b.disabled = true; });
+                // 更新小计显示
+                var sp = document.getElementById('sub-'+id);
+                if (sp) sp.textContent = '¥' + formatPrice(item.productPrice * newQ);
+            }
+
+            if (pendingQtyTimers[id]) clearTimeout(pendingQtyTimers[id]);
+            pendingQtyTimers[id] = setTimeout(function() {
+                var finalQ = item.quantity + pendingDelta[id];
+                pendingDelta[id] = 0;
+
+                authFetch('/api/cart/update', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({cartId:id, quantity:finalQ})
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    delete pendingQtyTimers[id];
+                    if (res.code === 200) {
+                        item.quantity = finalQ;
+                        render();
+                        var sp = document.getElementById('sub-'+id);
+                        if (sp) { sp.classList.add('flash'); setTimeout(function(){ sp.classList.remove('flash'); }, 350); }
+                    } else {
+                        showToast(res.message || '操作失败', 'error');
+                        pendingDelta[id] = 0;
+                        render(); // 恢复正确状态
+                    }
+                })
+                .catch(function() {
+                    delete pendingQtyTimers[id];
+                    showToast('网络错误','error');
+                    pendingDelta[id] = 0;
+                    render(); // 恢复正确状态
+                });
+            }, 200);
+        }
+
+        function handleCheckout() {
+            var selectedCount = Object.keys(selectedIds).length;
+            if (selectedCount === 0) {
+                showToast('请先选择要结算的商品', 'error');
+                return;
+            }
+            var selectedItems = cartData.filter(function(item) { return selectedIds[item.id]; });
+            sessionStorage.setItem('checkoutItems', JSON.stringify(selectedItems));
+            window.location.href = '/order/confirm';
+        }
+
+        function viewProduct(id) {
+            if (window.parent && window.parent !== window) {
+                try { window.parent.document.getElementById('contentFrame').src = '/product/list'; } catch(e) {}
+            }
+        }
+
+        function updateParentBadge(qty) {
+            if (window.parent && window.parent !== window) {
+                try {
+                    var b = window.parent.document.getElementById('cartBadge');
+                    if (b) { b.textContent = qty>99?'99+':qty; b.style.display = qty>0?'flex':'none'; }
+                } catch(e) {}
+            }
+        }
+
+        function fmtTime(s) {
+            try {
+                var d = new Date(s);
+                if (isNaN(d.getTime())) return '';
+                return (d.getMonth()+1) + '月' + d.getDate() + '日 ' +
+                    String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+            } catch(e) { return ''; }
+        }
+
+        function esc(s) {
+            if (!s) return '';
+            return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                    .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+        }
+
+        loadCart();
+    </script>
+</body>
+</html>

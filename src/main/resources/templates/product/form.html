@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品表单</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #c47050;
+            --accent-hover: #b05a3a;
+            --accent-subtle: #f5e6df;
+            --accent-glow: rgba(196,112,80,0.12);
+            --ink: #2d2a24;
+            --ink-light: #6b6258;
+            --ink-muted: #9c9388;
+            --content-bg: #f5f2ed;
+            --card-bg: #ffffff;
+            --card-border: rgba(0,0,0,0.06);
+            --radius: 10px;
+            --radius-sm: 6px;
+            --danger: #c47050;
+            --success: #5a8f7b;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 1px 4px rgba(0,0,0,0.03);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--ink);
+            background: var(--content-bg);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .page-container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 32px;
+            animation: fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-body { padding: 32px; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group.full { grid-column: 1 / -1; }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink);
+            margin-bottom: 7px;
+        }
+
+        .form-group label .required {
+            color: var(--accent);
+            margin-left: 2px;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 10px 16px;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            background: #faf8f5;
+            color: var(--ink);
+            font-size: 13.5px;
+            font-family: inherit;
+            transition: all var(--transition);
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: var(--card-bg);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .form-textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 28px;
+            padding-top: 22px;
+            border-top: 1px solid var(--card-border);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 10px 22px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+            white-space: nowrap;
+            cursor: pointer;
+            font-family: inherit;
+            border: 1px solid transparent;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: #fff;
+            border-color: var(--accent);
+            box-shadow: 0 2px 8px rgba(196,112,80,0.25);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 4px 16px rgba(196,112,80,0.35);
+        }
+
+        .btn-outline {
+            border: 1px solid var(--card-border);
+            color: var(--ink-light);
+            background: transparent;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--ink);
+            color: var(--ink);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .alert {
+            margin-bottom: 18px;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+        }
+
+        .alert-error {
+            background: #faf0ed;
+            border: 1px solid #e8d0ca;
+            color: #b05a4a;
+        }
+
+        .alert-success {
+            background: #f0f7f3;
+            border: 1px solid #c6d8cf;
+            color: #3d7a66;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(196,112,80,0.3);
+            border-radius: var(--radius);
+            padding: 32px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--transition);
+            background: #faf8f5;
+            position: relative;
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent);
+            background: var(--accent-subtle);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+        }
+
+        .upload-placeholder {
+            color: var(--ink-muted);
+            font-size: 14px;
+            padding: 8px 0;
+        }
+
+        .upload-placeholder::before {
+            content: '↑';
+            display: block;
+            font-size: 24px;
+            color: var(--accent);
+            margin-bottom: 8px;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="page-title" th:text="${product != null} ? '编辑商品' : '添加商品'"></div>
+
+        <div id="alertBox" class="alert" style="display:none;"></div>
+
+        <div class="card">
+            <div class="card-body">
+                <form id="productForm" onsubmit="return false;">
+                    <input type="hidden" id="productId" th:value="${product != null} ? ${product.id} : ''" />
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>商品名称 <span class="required">*</span></label>
+                            <input type="text" id="formName" class="form-input" placeholder="请输入商品名称"
+                                   th:value="${product != null} ? ${product.name} : ''" />
+                        </div>
+                        <div class="form-group">
+                            <label>商品分类 <span class="required">*</span></label>
+                            <select id="formCatId" class="form-select">
+                                <option value="">请选择分类</option>
+                                <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}"
+                                        th:selected="${product != null and product.catId == cat.id}"></option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>价格 <span class="required">*</span></label>
+                            <input type="number" id="formPrice" class="form-input" placeholder="0.00"
+                                   step="0.01" min="0"
+                                   th:value="${product != null} ? ${product.price} : ''" />
+                        </div>
+                        <div class="form-group">
+                            <label>发布日期</label>
+                            <input type="date" id="formReleaseDate" class="form-input"
+                                   th:value="${product != null and product.releaseDate != null} ? ${#dates.format(product.releaseDate, 'yyyy-MM-dd')} : ''" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>商品图片</label>
+                        <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                            <img id="previewImg" th:src="${product != null and product.photoUrl != null} ? ${product.photoUrl} : ''"
+                                 style="display:none; max-width:200px; max-height:150px; border-radius:6px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);" />
+                            <div id="uploadPlaceholder" class="upload-placeholder"
+                                 th:style="${product != null and product.photoUrl != null} ? 'display:none' : ''">
+                                点击上传图片
+                            </div>
+                        </div>
+                        <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="previewAndUpload(this)" />
+                        <input type="hidden" id="formPhotoUrl" th:value="${product != null} ? ${product.photoUrl} : ''" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>商品描述</label>
+                        <textarea id="formDescp" class="form-textarea" placeholder="请输入商品描述信息"
+                                  th:text="${product != null} ? ${product.descp} : ''"></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <a th:href="@{/product/list}" class="btn btn-outline">取消</a>
+                        <button type="submit" class="btn btn-primary" onclick="submitForm()">
+                            <span th:text="${product != null} ? '保存修改' : '添加商品'"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Notify parent frame
+        if (window.parent && window.parent !== window) {
+            try { window.parent.setBreadcrumb('商品管理'); } catch(e) {}
+        }
+
+        function showAlert(type, msg) {
+            var box = document.getElementById('alertBox');
+            box.className = 'alert alert-' + type;
+            box.textContent = msg;
+            box.style.display = 'block';
+        }
+
+        function previewAndUpload(input) {
+            var file = input.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showAlert('error', '请选择图片文件');
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                showAlert('error', '图片大小不能超过5MB');
+                return;
+            }
+
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var img = document.getElementById('previewImg');
+                img.src = e.target.result;
+                img.style.display = 'block';
+                document.getElementById('uploadPlaceholder').style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+
+            var formData = new FormData();
+            formData.append('file', file);
+
+            fetch('/upload/image', { method: 'POST', body: formData })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    document.getElementById('formPhotoUrl').value = data.url;
+                    showAlert('success', '图片上传成功');
+                } else {
+                    showAlert('error', data.message || '上传失败');
+                }
+            })
+            .catch(function(e) {
+                showAlert('error', '上传失败：' + e.message);
+            });
+        }
+
+        function submitForm() {
+            var id = document.getElementById('productId').value;
+            var name = document.getElementById('formName').value.trim();
+            var catId = document.getElementById('formCatId').value;
+            var price = document.getElementById('formPrice').value;
+            var photoUrl = document.getElementById('formPhotoUrl').value.trim();
+            var descp = document.getElementById('formDescp').value.trim();
+            var releaseDate = document.getElementById('formReleaseDate').value;
+
+            if (!name) { showAlert('error', '请输入商品名称'); return; }
+            if (!catId) { showAlert('error', '请选择商品分类'); return; }
+            if (!price || parseFloat(price) < 0) { showAlert('error', '请输入有效的价格'); return; }
+
+            var data = {
+                name: name,
+                catId: parseInt(catId),
+                price: parseFloat(price),
+                photoUrl: photoUrl || null,
+                descp: descp || null,
+                releaseDate: releaseDate || null
+            };
+
+            var url = id ? '/product/edit' : '/product/add';
+            if (id) data.id = parseInt(id);
+
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(function(res) {
+                if (res.ok) {
+                    showAlert('success', id ? '修改成功' : '添加成功');
+                    setTimeout(function() {
+                        window.location.href = '/product/list';
+                    }, 800);
+                } else {
+                    return res.text().then(function(t) { throw new Error(t); });
+                }
+            })
+            .catch(function(e) {
+                showAlert('error', '操作失败：' + e.message);
+            });
+        }
+    </script>
+</body>
+</html>

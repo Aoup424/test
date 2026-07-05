@@ -1,0 +1,26 @@
+spring:
+  # MySQL in production
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://129.204.142.57:3306/smart_shop_你的名字?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: Bigdata22!
+
+  # Disable H2 console in production
+  h2:
+    console:
+      enabled: false
+
+  # No SQL init in production
+  sql:
+    init:
+      mode: never
+
+  # MyBatis
+  mybatis:
+    configuration:
+      log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+  # Thymeleaf cache enabled in production
+  thymeleaf:
+    cache: true

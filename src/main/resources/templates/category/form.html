@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分类表单</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #c47050;
+            --accent-hover: #b05a3a;
+            --accent-subtle: #f5e6df;
+            --accent-glow: rgba(196,112,80,0.12);
+            --ink: #2d2a24;
+            --ink-light: #6b6258;
+            --ink-muted: #9c9388;
+            --content-bg: #f5f2ed;
+            --card-bg: #ffffff;
+            --card-border: rgba(0,0,0,0.06);
+            --radius: 10px;
+            --radius-sm: 6px;
+            --danger: #c47050;
+            --success: #5a8f7b;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 1px 4px rgba(0,0,0,0.03);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--ink);
+            background: var(--content-bg);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .page-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 32px;
+            animation: fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 24px;
+            position: relative;
+            padding-bottom: 12px;
+        }
+
+        .page-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 36px;
+            height: 3px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            border-radius: 2px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            transition: box-shadow var(--transition);
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card-body { padding: 32px; }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 8px;
+            letter-spacing: 0.2px;
+        }
+
+        .form-group label .required {
+            color: var(--accent);
+            margin-left: 2px;
+        }
+
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 10px 16px;
+            border: 1.5px solid rgba(0,0,0,0.08);
+            border-radius: 8px;
+            background: #faf8f5;
+            color: var(--ink);
+            font-size: 14px;
+            font-family: inherit;
+            transition: all var(--transition);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .form-input::placeholder, .form-textarea::placeholder {
+            color: var(--ink-muted);
+        }
+
+        .form-input:hover, .form-textarea:hover {
+            border-color: rgba(0,0,0,0.12);
+            background: #fff;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: #fff;
+            box-shadow: 0 0 0 3px var(--accent-glow), var(--shadow-sm);
+        }
+
+        .form-textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 28px;
+            padding-top: 22px;
+            border-top: 1px solid var(--card-border);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 24px;
+            border-radius: var(--radius-sm);
+            font-size: 13.5px;
+            font-weight: 500;
+            transition: all var(--transition);
+            white-space: nowrap;
+            cursor: pointer;
+            font-family: inherit;
+            border: 1px solid transparent;
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: #fff;
+            border-color: var(--accent);
+            box-shadow: 0 2px 8px rgba(196,112,80,0.25);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #d07c5c, var(--accent-hover));
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(196,112,80,0.35);
+        }
+
+        .btn-outline {
+            border: 1.5px solid rgba(0,0,0,0.1);
+            color: var(--ink-light);
+            background: transparent;
+        }
+        .btn-outline:hover {
+            border-color: var(--ink-muted);
+            color: var(--ink);
+            background: rgba(0,0,0,0.02);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .alert {
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            animation: slideDown 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .alert-error {
+            background: linear-gradient(135deg, #faf0ed, #fdf5f2);
+            border: 1px solid #e8d0ca;
+            color: #b05a4a;
+        }
+        .alert-success {
+            background: linear-gradient(135deg, #f0f7f3, #f5faf7);
+            border: 1px solid #c6d8cf;
+            color: #3d7a66;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="page-title" th:text="${category != null} ? '编辑分类' : '添加分类'"></div>
+
+        <div id="alertBox" class="alert" style="display:none;"></div>
+
+        <div class="card">
+            <div class="card-body">
+                <form id="categoryForm" onsubmit="return false;">
+                    <input type="hidden" id="categoryId" th:value="${category != null} ? ${category.id} : ''" />
+
+                    <div class="form-group">
+                        <label>分类名称 <span class="required">*</span></label>
+                        <input type="text" id="formName" class="form-input" placeholder="请输入分类名称"
+                               th:value="${category != null} ? ${category.name} : ''" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>分类描述</label>
+                        <textarea id="formDescp" class="form-textarea" placeholder="请输入分类描述信息"
+                                  th:text="${category != null} ? ${category.descp} : ''"></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <a th:href="@{/category/list}" class="btn btn-outline">取消</a>
+                        <button type="submit" class="btn btn-primary" onclick="submitForm()">
+                            <span th:text="${category != null} ? '保存修改' : '添加分类'"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Notify parent frame
+        if (window.parent && window.parent !== window) {
+            try { window.parent.setBreadcrumb('分类管理'); } catch(e) {}
+        }
+
+        function showAlert(type, msg) {
+            var box = document.getElementById('alertBox');
+            box.className = 'alert alert-' + type;
+            box.textContent = msg;
+            box.style.display = 'block';
+        }
+
+        function submitForm() {
+            var id = document.getElementById('categoryId').value;
+            var name = document.getElementById('formName').value.trim();
+            var descp = document.getElementById('formDescp').value.trim();
+
+            if (!name) { showAlert('error', '请输入分类名称'); return; }
+
+            var data = {
+                name: name,
+                descp: descp || null
+            };
+
+            var url = id ? '/category/edit' : '/category/add';
+            if (id) data.id = parseInt(id);
+
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(function(res) {
+                if (res.ok) {
+                    showAlert('success', id ? '修改成功' : '添加成功');
+                    setTimeout(function() {
+                        window.location.href = '/category/list';
+                    }, 800);
+                } else {
+                    return res.text().then(function(t) { throw new Error(t); });
+                }
+            })
+            .catch(function(e) {
+                showAlert('error', '操作失败：' + e.message);
+            });
+        }
+    </script>
+</body>
+</html>

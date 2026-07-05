@@ -1,0 +1,36 @@
+spring:
+  # MySQL database
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/houduan_db?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+    hikari:
+      connection-init-sql: SET NAMES utf8mb4
+
+  # Disable H2 console
+  h2:
+    console:
+      enabled: false
+
+  # SQL init - 使用 DatabaseInitializer 手动执行
+  sql:
+    init:
+      mode: never
+
+  # Show SQL in dev
+  mybatis:
+    configuration:
+      log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+  # Thymeleaf dev
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+
+  # PageHelper for MySQL
+  pagehelper:
+    helperDialect: mysql
+    reasonable: true
+    supportMethodsArguments: true
+    auto-runtime-dialect: true

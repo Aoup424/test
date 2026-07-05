@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title sec:authorize="hasRole('admin')">商品信息管理系统</title>
+    <title sec:authorize="!hasRole('admin')">智能商品选购</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 240px;
+            --sidebar-collapsed-width: 0px;
+            --sidebar-bg: linear-gradient(180deg, #fdfbf9 0%, #f8f4ef 100%);
+            --sidebar-text: #7a716a;
+            --sidebar-text-active: #2d2a24;
+            --sidebar-divider: rgba(0,0,0,0.06);
+            --sidebar-active-bg: rgba(196,112,80,0.08);
+            --topbar-height: 68px;
+            --topbar-bg: rgba(255,255,255,0.85);
+            --content-bg: #f5f2ed;
+            --card-bg: #ffffff;
+            --card-border: rgba(0,0,0,0.06);
+            --accent: #c47050;
+            --accent-hover: #b05a3a;
+            --accent-subtle: #f5e6df;
+            --accent-glow: rgba(196,112,80,0.12);
+            --ink: #2d2a24;
+            --ink-light: #6b6258;
+            --ink-muted: #9c9388;
+            --danger: #c47050;
+            --success: #5a8f7b;
+            --radius: 10px;
+            --radius-sm: 6px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 1px 4px rgba(0,0,0,0.03);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--ink);
+            background: var(--content-bg);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a { text-decoration: none; color: inherit; }
+        button { border: none; background: none; cursor: pointer; font-family: inherit; font-size: inherit; }
+
+        /* ===== Layout ===== */
+        .app-layout {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* ===== Sidebar ===== */
+        .sidebar {
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            background: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--sidebar-divider);
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 100;
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar.collapsed {
+            transform: translateX(-100%);
+        }
+
+        .sidebar-header {
+            height: var(--topbar-height);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            gap: 14px;
+            border-bottom: 1px solid var(--sidebar-divider);
+            flex-shrink: 0;
+        }
+
+        .sidebar-logo {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent) 0%, #d4886a 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 16px;
+            font-weight: 700;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(196,112,80,0.3);
+        }
+
+        .sidebar-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 15px;
+            color: var(--ink);
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 16px 12px;
+            overflow-y: auto;
+        }
+
+        .sidebar-nav::-webkit-scrollbar {
+            width: 4px;
+        }
+        .sidebar-nav::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.1);
+            border-radius: 4px;
+        }
+
+        .nav-section-label {
+            padding: 8px 12px 6px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--ink-muted);
+            font-weight: 600;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            color: var(--sidebar-text);
+            cursor: pointer;
+            transition: all var(--transition);
+            font-size: 13.5px;
+            font-weight: 500;
+            position: relative;
+            margin-bottom: 2px;
+        }
+
+        .nav-item:hover {
+            color: var(--sidebar-text-active);
+            background: var(--sidebar-active-bg);
+            transform: translateX(2px);
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+            font-weight: 600;
+            background: var(--sidebar-active-bg);
+            box-shadow: inset 3px 0 0 var(--accent);
+        }
+
+        .nav-icon {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            opacity: 0.65;
+            transition: opacity var(--transition);
+        }
+
+        .nav-item.active .nav-icon {
+            opacity: 1;
+        }
+
+        .sidebar-footer {
+            padding: 12px;
+            border-top: 1px solid var(--sidebar-divider);
+            flex-shrink: 0;
+        }
+
+        .nav-collapse-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            color: var(--sidebar-text);
+            cursor: pointer;
+            transition: all var(--transition);
+            width: 100%;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .nav-collapse-btn:hover {
+            color: var(--sidebar-text-active);
+            background: rgba(0,0,0,0.04);
+        }
+
+        /* ===== Main Area ===== */
+        .main-area {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            transition: margin-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar.collapsed ~ .main-area {
+            margin-left: 0;
+        }
+
+        /* ===== Topbar ===== */
+        .topbar {
+            height: var(--topbar-height);
+            background: var(--topbar-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            padding: 0 28px;
+            gap: 16px;
+            flex-shrink: 0;
+            z-index: 50;
+        }
+
+        .topbar-toggle {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ink-muted);
+            transition: all var(--transition);
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .topbar-toggle:hover {
+            background: rgba(0,0,0,0.05);
+            color: var(--ink);
+        }
+
+        .topbar-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--ink-muted);
+            font-size: 13px;
+        }
+
+        .topbar-breadcrumb .current {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .topbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 14px 4px 4px;
+            border-radius: 100px;
+            background: rgba(0,0,0,0.03);
+            transition: background var(--transition);
+        }
+
+        .user-info:hover {
+            background: rgba(0,0,0,0.05);
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-subtle) 0%, #f0d5cc 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 700;
+            overflow: hidden;
+        }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink-light);
+        }
+
+        .logout-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 7px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--ink-muted);
+            border: 1px solid rgba(0,0,0,0.08);
+            transition: all var(--transition);
+        }
+
+        .logout-btn:hover {
+            color: var(--danger);
+            border-color: var(--danger);
+            background: rgba(196,112,80,0.06);
+        }
+
+        /* ===== Content Frame ===== */
+        .content-frame {
+            flex: 1;
+            width: 100%;
+            border: none;
+            background: var(--content-bg);
+        }
+
+        /* ===== Mobile Overlay ===== */
+        .mobile-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(45, 42, 36, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 99;
+        }
+
+        .mobile-overlay.show { display: block; }
+
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.mobile-open {
+                transform: translateX(0);
+                box-shadow: var(--shadow-lg);
+            }
+            .main-area {
+                margin-left: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div sec:authorize="hasRole('admin')">
+                    <div class="sidebar-logo">智</div>
+                    <span class="sidebar-title">智慧商品信息管理系统</span>
+                </div>
+                <div sec:authorize="!hasRole('admin')">
+                    <div class="sidebar-logo">选</div>
+                    <span class="sidebar-title">智能商品选购</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">导航</div>
+
+                <!-- 首页 - all users -->
+                <div class="nav-item active" data-url="/welcome" data-label="首页" onclick="navigateTo(this)">
+                    <span class="nav-icon">&#9672;</span>
+                    <span>首页</span>
+                </div>
+
+                <!-- 商品管理 (admin only) -->
+                <div sec:authorize="hasRole('admin')">
+                    <div class="nav-section-label" style="margin-top: 12px;">管理</div>
+                    <div class="nav-item" data-url="/product/list" data-label="商品管理" onclick="navigateTo(this)">
+                        <span class="nav-icon">&#9670;</span>
+                        <span>商品管理</span>
+                    </div>
+                    <div class="nav-item" data-url="/category/list" data-label="分类管理" onclick="navigateTo(this)">
+                        <span class="nav-icon">&#9674;</span>
+                        <span>分类管理</span>
+                    </div>
+                    <div class="nav-item" data-url="/user/list" data-label="用户管理" onclick="navigateTo(this)">
+                        <span class="nav-icon">&#9673;</span>
+                        <span>用户管理</span>
+                    </div>
+                </div>
+
+                <!-- 商品浏览 + 购物车 - non-admin users -->
+                <div sec:authorize="!hasRole('admin')">
+                    <div class="nav-section-label" style="margin-top: 12px;">浏览</div>
+                    <div class="nav-item" data-url="/product/list" data-label="商品浏览" onclick="navigateTo(this)">
+                        <span class="nav-icon">&#9670;</span>
+                        <span>商品浏览</span>
+                    </div>
+                    <div class="nav-item" data-url="/shopping-cart" data-label="购物车" onclick="navigateTo(this)" style="justify-content:space-between;">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <span class="nav-icon">&#128722;</span>
+                            <span>购物车</span>
+                        </div>
+                        <span id="cartBadge" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--accent); color:#fff; font-size:11px; font-weight:600; align-items:center; justify-content:center; line-height:1;">0</span>
+                    </div>
+                    <div class="nav-item" data-url="/address/list" data-label="常用地址" onclick="navigateTo(this)">
+                        <span class="nav-icon">&#128205;</span>
+                        <span>常用地址</span>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="nav-collapse-btn" onclick="toggleSidebar()">
+                    <span class="nav-icon">&#8592;</span>
+                    <span>收起菜单</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Mobile Overlay -->
+        <div class="mobile-overlay" id="mobileOverlay" onclick="closeMobileSidebar()"></div>
+
+        <!-- Main Area -->
+        <div class="main-area" id="mainArea">
+            <!-- Topbar -->
+            <header class="topbar">
+                <button class="topbar-toggle" onclick="toggleSidebar()" title="切换侧边栏">&#9776;</button>
+                <div class="topbar-breadcrumb">
+                    <span id="breadcrumbText">首页</span>
+                </div>
+                <div class="topbar-right">
+                    <div class="user-info">
+                        <div class="user-avatar" id="userAvatar">
+                            <img src="/uploads/avatar.png" alt="头像" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+                        </div>
+                        <span class="user-name" sec:authentication="name">用户</span>
+                    </div>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="logout-btn" title="退出登录">退出</button>
+                    </form>
+                </div>
+            </header>
+
+            <!-- Content iframe -->
+            <iframe id="contentFrame" name="contentFrame" class="content-frame"
+                    src="/welcome"></iframe>
+        </div>
+    </div>
+
+    <script>
+        function navigateTo(el) {
+            var url = el.getAttribute('data-url');
+            var label = el.getAttribute('data-label');
+
+            // Update active state
+            document.querySelectorAll('.nav-item').forEach(function(item) {
+                item.classList.remove('active');
+            });
+            el.classList.add('active');
+
+            // Update breadcrumb
+            document.getElementById('breadcrumbText').textContent = label;
+
+            // Load page in iframe
+            document.getElementById('contentFrame').src = url;
+        }
+
+        function toggleSidebar() {
+            var sidebar = document.getElementById('sidebar');
+            var mainArea = document.getElementById('mainArea');
+
+            if (window.innerWidth <= 1024) {
+                sidebar.classList.toggle('mobile-open');
+                document.getElementById('mobileOverlay').classList.toggle('show');
+            } else {
+                sidebar.classList.toggle('collapsed');
+                if (sidebar.classList.contains('collapsed')) {
+                    mainArea.style.marginLeft = '0';
+                } else {
+                    mainArea.style.marginLeft = '';
+                }
+            }
+        }
+
+        function closeMobileSidebar() {
+            document.getElementById('sidebar').classList.remove('mobile-open');
+            document.getElementById('mobileOverlay').classList.remove('show');
+        }
+
+        // Expose function for child iframes to update breadcrumb
+        window.setBreadcrumb = function(label) {
+            document.getElementById('breadcrumbText').textContent = label;
+        };
+
+        // Load cart count badge for non-admin users
+        function loadCartBadge() {
+            var badge = document.getElementById('cartBadge');
+            if (!badge) return;
+            fetch('/api/cart/count', { credentials: 'same-origin' })
+            .then(function(res) {
+                if (res.redirected && res.url.indexOf('/login') !== -1) return null;
+                return res.json();
+            })
+            .then(function(result) {
+                if (result && result.code === 200 && result.data > 0) {
+                    badge.textContent = result.data > 99 ? '99+' : result.data;
+                    badge.style.display = 'flex';
+                }
+            });
+        }
+
+        // Initialize avatar letter from username
+        (function() {
+            var nameEl = document.querySelector('[sec\\:authentication="name"]');
+            if (nameEl) {
+                var name = nameEl.textContent.trim();
+                var avatarEl = document.getElementById('userAvatar');
+                if (avatarEl && name) {
+                    avatarEl.textContent = name.charAt(0).toUpperCase();
+                }
+            }
+        })();
+
+        // Load cart badge on init
+        loadCartBadge();
+    </script>
+</body>
+</html>

@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #c47050;
+            --accent-hover: #b05a3a;
+            --accent-subtle: #f5e6df;
+            --accent-glow: rgba(196,112,80,0.12);
+            --ink: #2d2a24;
+            --ink-light: #6b6258;
+            --ink-muted: #9c9388;
+            --content-bg: #f5f2ed;
+            --card-bg: #ffffff;
+            --card-border: rgba(0,0,0,0.06);
+            --radius: 10px;
+            --radius-sm: 6px;
+            --danger: #c47050;
+            --success: #5a8f7b;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 1px 4px rgba(0,0,0,0.03);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--ink);
+            background: var(--content-bg);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .page-container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 32px;
+            animation: fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 6px;
+            position: relative;
+            padding-bottom: 12px;
+        }
+
+        .page-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 36px;
+            height: 3px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            border-radius: 2px;
+        }
+
+        .page-subtitle {
+            color: var(--ink-muted);
+            font-size: 14px;
+            margin-bottom: 28px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            transition: box-shadow var(--transition);
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card-header {
+            padding: 20px 28px;
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+            white-space: nowrap;
+            cursor: pointer;
+            font-family: inherit;
+            border: 1px solid transparent;
+            text-decoration: none;
+            position: relative;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: #fff;
+            border-color: var(--accent);
+            box-shadow: 0 2px 6px rgba(196,112,80,0.2);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #d07c5c, var(--accent-hover));
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(196,112,80,0.3);
+        }
+
+        .btn-outline {
+            border: 1.5px solid rgba(0,0,0,0.08);
+            color: var(--ink-light);
+            background: transparent;
+        }
+        .btn-outline:hover {
+            border-color: var(--ink-muted);
+            color: var(--ink);
+            background: rgba(0,0,0,0.02);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: #fff;
+            border-color: var(--accent);
+            box-shadow: 0 2px 8px rgba(196,112,80,0.25);
+        }
+        .btn-accent:hover {
+            background: linear-gradient(135deg, #d07c5c, var(--accent-hover));
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(196,112,80,0.35);
+        }
+
+        .btn-danger {
+            color: var(--danger);
+            border: 1.5px solid transparent;
+            background: transparent;
+        }
+        .btn-danger:hover {
+            background: var(--accent-subtle);
+            border-color: rgba(196,112,80,0.3);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(196,112,80,0.1);
+        }
+
+        .btn-sm {
+            padding: 5px 12px;
+            font-size: 12px;
+            border-radius: var(--radius-sm);
+        }
+
+        .actions-cell {
+            display: flex;
+            gap: 6px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th {
+            padding: 14px 20px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ink-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            border-bottom: 2px solid var(--card-border);
+            background: rgba(0,0,0,0.01);
+        }
+
+        table td {
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 1px solid rgba(0,0,0,0.04);
+            font-size: 13.5px;
+            color: var(--ink);
+            transition: background var(--transition);
+        }
+
+        table tr:last-child td { border-bottom: none; }
+
+        table tbody tr {
+            transition: all var(--transition);
+        }
+
+        table tbody tr:hover td {
+            background: linear-gradient(90deg, rgba(196,112,80,0.03), rgba(196,112,80,0.01));
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 64px 20px;
+            color: var(--ink-muted);
+        }
+
+        .empty-state .icon {
+            font-size: 36px;
+            margin-bottom: 14px;
+            opacity: 0.3;
+        }
+        .empty-state .text {
+            font-size: 14px;
+        }
+
+        /* 状态指示器 - 带小圆点 */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .status-badge::before {
+            content: '';
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .status-active {
+            color: var(--success);
+        }
+
+        .status-active::before {
+            background: var(--success);
+            box-shadow: 0 0 0 3px rgba(90,143,123,0.15);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 3px rgba(90,143,123,0.15); }
+            50% { box-shadow: 0 0 0 5px rgba(90,143,123,0.08); }
+        }
+
+        .status-inactive {
+            color: var(--ink-muted);
+        }
+
+        .status-inactive::before {
+            background: var(--ink-muted);
+            opacity: 0.5;
+        }
+
+        /* 角色标签 - 渐变背景 */
+        .role-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            margin-right: 5px;
+            background: linear-gradient(135deg, rgba(196,112,80,0.1), rgba(196,112,80,0.06));
+            color: var(--accent);
+            border: 1px solid rgba(196,112,80,0.12);
+            transition: all var(--transition);
+        }
+
+        .role-tag:hover {
+            background: linear-gradient(135deg, rgba(196,112,80,0.16), rgba(196,112,80,0.1));
+            box-shadow: 0 1px 4px rgba(196,112,80,0.1);
+        }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 20px 0 6px;
+        }
+
+        .pagination a, .pagination span {
+            min-width: 36px;
+            height: 36px;
+            padding: 0 8px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ink-light);
+            transition: all var(--transition);
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid transparent;
+            text-decoration: none;
+        }
+
+        .pagination a:hover:not(.active):not(.disabled) {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-glow);
+            transform: translateY(-1px);
+        }
+
+        .pagination .active {
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(196,112,80,0.25);
+        }
+
+        .pagination .disabled {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        /* 订单数 */
+        .order-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 24px;
+            padding: 0 8px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            background: linear-gradient(135deg, rgba(196,112,80,0.1), rgba(196,112,80,0.06));
+            color: var(--accent);
+            border: 1px solid rgba(196,112,80,0.12);
+        }
+
+        /* 弹窗 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            width: 90%;
+            max-width: 680px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            animation: modalIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .modal-header h3 {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--ink);
+            margin: 0;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: transparent;
+            font-size: 22px;
+            color: var(--ink-muted);
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+        }
+
+        .modal-close:hover {
+            background: rgba(0,0,0,0.05);
+            color: var(--ink);
+        }
+
+        .modal-body {
+            padding: 20px 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 0;
+            color: var(--ink-muted);
+            font-size: 14px;
+        }
+
+        .empty-orders {
+            text-align: center;
+            padding: 48px 0;
+            color: var(--ink-muted);
+            font-size: 14px;
+        }
+
+        /* 订单卡片 */
+        .order-card {
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-sm);
+            margin-bottom: 14px;
+            overflow: hidden;
+            transition: box-shadow var(--transition);
+        }
+
+        .order-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .order-card:hover {
+            box-shadow: var(--shadow-sm);
+        }
+
+        .order-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(0,0,0,0.015);
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .order-no {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink);
+        }
+
+        .order-status {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        .status-pending {
+            background: rgba(230,160,60,0.1);
+            color: #d4952a;
+        }
+
+        .status-paid {
+            background: rgba(90,143,123,0.1);
+            color: var(--success);
+        }
+
+        .status-cancelled {
+            background: rgba(0,0,0,0.05);
+            color: var(--ink-muted);
+        }
+
+        .status-completed {
+            background: rgba(90,143,123,0.15);
+            color: var(--success);
+        }
+
+        .order-card-body {
+            padding: 14px 16px;
+        }
+
+        .order-info-row {
+            display: flex;
+            padding: 4px 0;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .order-info-row .label {
+            color: var(--ink-muted);
+            min-width: 72px;
+            flex-shrink: 0;
+        }
+
+        .order-info-row .value {
+            color: var(--ink);
+        }
+
+        .order-amount {
+            font-weight: 600;
+            color: var(--accent) !important;
+        }
+
+        .order-items {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--card-border);
+        }
+
+        .order-items-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .order-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            font-size: 13px;
+        }
+
+        .item-name {
+            color: var(--ink);
+            font-weight: 500;
+        }
+
+        .item-price {
+            color: var(--ink-light);
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="page-title">用户管理</div>
+        <div class="page-subtitle">管理系统用户账号和权限</div>
+
+        <div class="card">
+            <div class="card-header">
+                <span style="font-size:14px; font-weight:600; color:var(--ink);">
+                    用户列表
+                    <span style="color:var(--ink-muted); font-weight:400; font-size:13px;" th:text="'（共 ' + ${pageInfo.total} + ' 条）'"></span>
+                </span>
+                <a th:href="@{/user/form}" class="btn btn-accent">+ 添加用户</a>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户名</th>
+                            <th>账号</th>
+                            <th>角色</th>
+                            <th>状态</th>
+                            <th>订单数</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(pageInfo.list)}">
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <div class="icon">&#9674;</div>
+                                    <div class="text">暂无用户数据</div>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:each="user : ${pageInfo.list}">
+                            <td th:text="${user.id}"></td>
+                            <td th:text="${user.username}"></td>
+                            <td th:text="${user.account}"></td>
+                            <td>
+                                <th:block th:each="role : ${user.roles}">
+                                    <span class="role-tag" th:text="${role}"></span>
+                                </th:block>
+                            </td>
+                            <td>
+                                <span th:class="${user.active == 1} ? 'status-badge status-active' : 'status-badge status-inactive'"
+                                      th:text="${user.active == 1} ? '启用' : '禁用'"></span>
+                            </td>
+                            <td>
+                                <span class="order-count" th:text="${orderCountMap.get(user.id) ?: 0}"></span>
+                            </td>
+                            <td>
+                                <div class="actions-cell">
+                                    <button class="btn btn-outline btn-sm" onclick="viewOrders(this)" th:attr="data-id=${user.id}, data-name=${user.username}">查看订单</button>
+                                    <a th:href="@{/user/form(id=${user.id})}" class="btn btn-outline btn-sm">编辑</a>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteUser(this)" th:attr="data-id=${user.id}">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination" th:if="${pageInfo.pages > 1}">
+                <a th:class="${pageInfo.pageNum == 1 ? 'disabled' : ''}"
+                   th:href="@{/user/list(page=1)}">首页</a>
+                <a th:class="${pageInfo.pageNum == 1 ? 'disabled' : ''}"
+                   th:href="@{/user/list(page=${pageInfo.pageNum - 1})}">上一页</a>
+
+                <th:block th:each="i : ${#numbers.sequence(1, pageInfo.pages)}">
+                    <a th:class="${i == pageInfo.pageNum ? 'active' : ''}"
+                       th:href="@{/user/list(page=${i})}"
+                       th:text="${i}"></a>
+                </th:block>
+
+                <a th:class="${pageInfo.pageNum == pageInfo.pages ? 'disabled' : ''}"
+                   th:href="@{/user/list(page=${pageInfo.pageNum + 1})}">下一页</a>
+                <a th:class="${pageInfo.pageNum == pageInfo.pages ? 'disabled' : ''}"
+                   th:href="@{/user/list(page=${pageInfo.pages})}">尾页</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 订单详情弹窗 -->
+    <div id="orderModal" class="modal-overlay" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modalTitle">用户订单</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if (window.parent && window.parent !== window) {
+            try { window.parent.setBreadcrumb('用户管理'); } catch(e) {}
+        }
+
+        function deleteUser(btn) {
+            var id = btn.getAttribute('data-id');
+            if (!confirm('确定要删除该用户吗？此操作不可撤销。')) return;
+
+            fetch('/user/delete/' + id, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(function(res) {
+                if (res.ok) {
+                    window.location.reload();
+                } else {
+                    alert('删除失败');
+                }
+            })
+            .catch(function() {
+                alert('网络错误');
+            });
+        }
+
+        var statusMap = {
+            'pending': '待支付',
+            'paid': '已支付',
+            'cancelled': '已取消',
+            'completed': '已完成'
+        };
+
+        function viewOrders(btn) {
+            var userId = btn.getAttribute('data-id');
+            var userName = btn.getAttribute('data-name');
+            document.getElementById('modalTitle').textContent = userName + ' 的订单';
+            document.getElementById('modalBody').innerHTML = '<div class="loading">加载中...</div>';
+            document.getElementById('orderModal').classList.add('active');
+
+            fetch('/admin/user/' + userId + '/orders')
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    if (!data.success || !data.orders || data.orders.length === 0) {
+                        document.getElementById('modalBody').innerHTML = '<div class="empty-orders">该用户暂无订单</div>';
+                        return;
+                    }
+                    var html = '';
+                    data.orders.forEach(function(order) {
+                        html += '<div class="order-card">';
+                        html += '<div class="order-card-header">';
+                        html += '<span class="order-no">订单号：' + order.orderNo + '</span>';
+                        html += '<span class="order-status status-' + order.status + '">' + (statusMap[order.status] || order.status) + '</span>';
+                        html += '</div>';
+                        html += '<div class="order-card-body">';
+                        html += '<div class="order-info-row"><span class="label">金额：</span><span class="value order-amount">¥' + order.totalAmount.toFixed(2) + '</span></div>';
+                        html += '<div class="order-info-row"><span class="label">收货人：</span><span class="value">' + (order.receiverName || '-') + '</span></div>';
+                        html += '<div class="order-info-row"><span class="label">电话：</span><span class="value">' + (order.receiverPhone || '-') + '</span></div>';
+                        html += '<div class="order-info-row"><span class="label">地址：</span><span class="value">' + (order.address || '-') + '</span></div>';
+                        html += '<div class="order-info-row"><span class="label">支付方式：</span><span class="value">' + (order.payMethod || '-') + '</span></div>';
+                        html += '<div class="order-info-row"><span class="label">创建时间：</span><span class="value">' + formatDate(order.createdAt) + '</span></div>';
+                        if (order.paidAt) {
+                            html += '<div class="order-info-row"><span class="label">支付时间：</span><span class="value">' + formatDate(order.paidAt) + '</span></div>';
+                        }
+                        if (order.items && order.items.length > 0) {
+                            html += '<div class="order-items">';
+                            html += '<div class="order-items-title">商品明细</div>';
+                            order.items.forEach(function(item) {
+                                html += '<div class="order-item">';
+                                html += '<span class="item-name">' + item.productName + '</span>';
+                                html += '<span class="item-price">¥' + item.price.toFixed(2) + ' x ' + item.quantity + '</span>';
+                                html += '</div>';
+                            });
+                            html += '</div>';
+                        }
+                        html += '</div></div>';
+                    });
+                    document.getElementById('modalBody').innerHTML = html;
+                })
+                .catch(function() {
+                    document.getElementById('modalBody').innerHTML = '<div class="empty-orders">加载失败，请重试</div>';
+                });
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            var d = new Date(dateStr);
+            if (isNaN(d.getTime())) return '-';
+            var pad = function(n) { return n < 10 ? '0' + n : n; };
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+        }
+
+        function closeModal(e) {
+            if (!e || e.target === document.getElementById('orderModal')) {
+                document.getElementById('orderModal').classList.remove('active');
+            }
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModal();
+        });
+    </script>
+</body>
+</html>

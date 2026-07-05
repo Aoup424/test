@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分类管理</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #c47050;
+            --accent-hover: #b05a3a;
+            --accent-subtle: #f5e6df;
+            --accent-glow: rgba(196,112,80,0.12);
+            --ink: #2d2a24;
+            --ink-light: #6b6258;
+            --ink-muted: #9c9388;
+            --content-bg: #f5f2ed;
+            --card-bg: #ffffff;
+            --card-border: rgba(0,0,0,0.06);
+            --radius: 10px;
+            --radius-sm: 6px;
+            --danger: #c47050;
+            --success: #5a8f7b;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 1px 4px rgba(0,0,0,0.03);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--ink);
+            background: var(--content-bg);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .page-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 32px;
+            animation: fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 6px;
+        }
+
+        .page-subtitle {
+            color: var(--ink-muted);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-body { padding: 24px; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+            white-space: nowrap;
+            cursor: pointer;
+            font-family: inherit;
+            border: 1px solid transparent;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: var(--ink);
+            color: #fff;
+            border-color: var(--ink);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-primary:hover { background: #1a1815; box-shadow: var(--shadow-md); }
+
+        .btn-outline {
+            border: 1px solid var(--card-border);
+            color: var(--ink-light);
+            background: transparent;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--ink);
+            color: var(--ink);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: #fff;
+            border-color: var(--accent);
+            box-shadow: 0 2px 8px rgba(196,112,80,0.25);
+        }
+
+        .btn-accent:hover {
+            box-shadow: 0 4px 16px rgba(196,112,80,0.35);
+        }
+
+        .btn-danger {
+            color: var(--danger);
+            border: 1px solid transparent;
+            background: transparent;
+        }
+
+        .btn-danger:hover {
+            background: var(--accent-subtle);
+            border-color: var(--danger);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+        .actions-cell { display: flex; gap: 6px; }
+
+        .table-container { overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        table th {
+            padding: 13px 16px;
+            text-align: left;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--ink-light);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid rgba(0,0,0,0.08);
+            background: #fafaf7;
+        }
+
+        table td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid rgba(0,0,0,0.04);
+            font-size: 13.5px;
+            color: var(--ink);
+            transition: background var(--transition);
+        }
+
+        table tr:last-child td { border-bottom: none; }
+        table tr:hover td { background: rgba(196,112,80,0.03); }
+
+        table tbody tr:nth-child(even) td {
+            background: rgba(0,0,0,0.012);
+        }
+        table tbody tr:nth-child(even):hover td {
+            background: rgba(196,112,80,0.03);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 64px 20px;
+            color: var(--ink-muted);
+        }
+
+        .empty-state .icon {
+            font-size: 40px;
+            margin-bottom: 14px;
+            opacity: 0.3;
+            color: var(--accent);
+        }
+
+        .empty-state .text {
+            font-size: 14px;
+            letter-spacing: 0.3px;
+        }
+
+        .descp-text {
+            color: var(--ink-muted);
+            font-size: 13px;
+            max-width: 400px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="page-title">分类管理</div>
+        <div class="page-subtitle">管理商品分类信息</div>
+
+        <div class="card">
+            <div class="card-header">
+                <span style="font-size:14px; font-weight:600; color:var(--ink);">
+                    分类列表
+                    <span style="color:var(--ink-muted); font-weight:400; font-size:13px;" th:text="'（共 ' + ${#lists.size(categories)} + ' 条）'"></span>
+                </span>
+                <a sec:authorize="hasRole('admin')" th:href="@{/category/form}" class="btn btn-accent">+ 添加分类</a>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>分类名称</th>
+                            <th>描述</th>
+                            <th sec:authorize="hasRole('admin')">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(categories)}">
+                            <td colspan="4">
+                                <div class="empty-state">
+                                    <div class="icon">&#9674;</div>
+                                    <div class="text">暂无分类数据</div>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:each="cat : ${categories}">
+                            <td th:text="${cat.id}"></td>
+                            <td th:text="${cat.name}"></td>
+                            <td>
+                                <div class="descp-text" th:text="${cat.descp} ?: '-'"></div>
+                            </td>
+                            <td sec:authorize="hasRole('admin')">
+                                <div class="actions-cell">
+                                    <a th:href="@{/category/form(id=${cat.id})}" class="btn btn-outline btn-sm">编辑</a>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteCategory(this)" th:attr="data-id=${cat.id}">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Notify parent frame
+        if (window.parent && window.parent !== window) {
+            try { window.parent.setBreadcrumb('分类管理'); } catch(e) {}
+        }
+
+        function deleteCategory(btn) {
+            var id = btn.getAttribute('data-id');
+            if (!confirm('确定要删除该分类吗？此操作不可撤销。')) return;
+
+            fetch('/category/delete/' + id, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(function(res) {
+                if (res.ok) {
+                    window.location.reload();
+                } else {
+                    alert('删除失败');
+                }
+            })
+            .catch(function() {
+                alert('网络错误');
+            });
+        }
+    </script>
+</body>
+</html>
